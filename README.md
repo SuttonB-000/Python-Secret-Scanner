@@ -2,6 +2,10 @@
 
 Secret Scanner is a Python-based command-line tool that scans files and directories for patterns indicating exposed secrets. I built it as a course project, but it can also be used to check other projects.
 
+# Demo
+
+[Watch the screen recording](<Secret Scanner ScreenCap.mov>).
+
 # Overcoming Difficulties
 
 After building recursive file and directory scanning, I focused on making the findings readable and useful. The first output was difficult to review. I added concise labels and locations with the filename and line number. Matches remain full and unredacted so they can be inspected.
