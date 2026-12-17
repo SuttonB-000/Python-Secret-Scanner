@@ -13,6 +13,14 @@ logger = logging.getLogger(__name__)
 SUPPORTED_SUFFIXES = {".py", ".md", ".txt"}
 
 
+@dataclass
+class ScanStats:
+    """Counts of files and lines successfully read during a scan."""
+
+    files_scanned: int = 0
+    lines_scanned: int = 0
+
+
 @dataclass(frozen=True)
 class Finding:
     """A matched secret indicator and its source location."""
@@ -47,11 +55,25 @@ def _candidate_files(input_path: Path) -> Iterator[Path]:
                     logger.debug("Skipping unsupported file type: %s", candidate)
 
 
-def _scan_file(filename: Path) -> Iterator[Finding]:
+def _scan_file(filename: Path, stats: ScanStats | None = None) -> Iterator[Finding]:
     try:
         with filename.open("r", encoding="utf-8", errors="replace") as source:
+            if stats is not None:
+                stats.files_scanned += 1
             for line_number, line in enumerate(source, start=1):
+                if stats is not None:
+                    stats.lines_scanned += 1
+                casefolded_line: str | None = None
                 for pattern in PATTERNS:
+                    if pattern.required_prefix is not None:
+                        if pattern.prefix_case_insensitive:
+                            if casefolded_line is None:
+                                casefolded_line = line.casefold()
+                            prefix_found = pattern.required_prefix.casefold() in casefolded_line
+                        else:
+                            prefix_found = pattern.required_prefix in line
+                        if not prefix_found:
+                            continue
                     for match in pattern.regex.finditer(line):
                         yield Finding(
                             filename=filename,
@@ -63,8 +85,8 @@ def _scan_file(filename: Path) -> Iterator[Finding]:
         logger.warning("Could not read file %s: %s", filename, error)
 
 
-def scan_path(input_path: Path) -> Iterator[Finding]:
+def scan_path(input_path: Path, stats: ScanStats | None = None) -> Iterator[Finding]:
     """Scan supported files under ``input_path`` and yield findings."""
 
     for filename in _candidate_files(input_path):
-        yield from _scan_file(filename)
+        yield from _scan_file(filename, stats)
