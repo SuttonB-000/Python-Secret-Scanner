@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secret-scanner"
+version = "0.1.0"
+description = "A small CLI for finding common hardcoded secret patterns."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+secret-scanner = "secret_scanner.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["secret_scanner*"]
+
+[tool.setuptools.package-data]
+secret_scanner = ["patterns.json"]

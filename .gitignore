@@ -1,0 +1,34 @@
+# misc files
+AGENTS.md
+proj_docs.md
+
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# Local credentials and runtime data
+.env
+.env.*
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+logs/
+reports/
+
+# Editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
