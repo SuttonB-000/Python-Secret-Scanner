@@ -1,58 +1,17 @@
-# Secret Scanner
+# What Is This?
 
-Secret Scanner is a Python command-line tool that looks for common patterns that may indicate hardcoded credentials in source and text files. It accepts a single file or a directory. Directory scans are recursive.
+Secret Scanner is a Python-based command-line tool that scans files and directories for patterns indicating exposed secrets. I built it as a course project, but it can also be used to check other projects.
 
-## Requirements
+# Overcoming Difficulties
 
-- Python 3.10 or newer
-- No runtime third-party dependencies
+After building recursive file and directory scanning, I focused on making the findings readable and useful. The first output was difficult to review. I added concise labels and locations with the filename and line number. Matches remain full and unredacted so they can be inspected.
 
-## Usage
+I initially displayed findings in a table. To size its columns, the program had to keep all findings in memory until the scan finished. It now prints each finding on its own line as it is discovered, avoiding that buffer. The trade-off is that printing happens during the scan and contributes to elapsed time.
 
-From the project directory, scan a file:
+For testing, I used a Python project I had built. The scan included files ending in `.py`, `.txt`, and `.md`, avoiding unrelated file types. The initial run took about 14.5 seconds on 3,487 files containing 1,046,294 lines.
 
-```bash
-python -m secret_scanner path/to/file.py
-```
+The regex catalog in `secret_scanner/patterns.json` is based on work by GitHub user [odomojuli](https://github.com/odomojuli).
 
-Scan a directory and all of its nested directories:
+I then added a prefix filter. For patterns with a safely identified literal prefix, the scanner skips that pattern's regex on lines that do not contain the prefix. For example, a line without `AKIA` cannot match the AWS access-key-ID pattern that starts with `AKIA`. The line is still checked against other patterns, and patterns without a reliable prefix are checked on every line. The optimized scan found the same number of potential secrets across the same files and lines. The recorded timings decreased from 14.63 to 5.29 seconds, about a 63.8% reduction.
 
-```bash
-python -m secret_scanner path/to/project
-```
-
-Install the command locally, then run it by name:
-
-```bash
-python -m pip install -e .
-secret-scanner path/to/project
-```
-
-Add `--verbose` (or `-v`) to see skipped file types and additional logging:
-
-```bash
-python -m secret_scanner --verbose path/to/project
-```
-
-Only files ending in `.py`, `.md`, or `.txt` are scanned. Other file types are skipped. Findings are printed to standard output as `filename:line: matched text`.
-
-## Detection logic
-
-The scanner applies regular expressions to each line. Its initial pattern set looks for:
-
-- Values assigned to names such as `api_key`, `password`, `secret`, or `token`
-- AWS access key IDs beginning with `AKIA` or `ASIA`
-- Common GitHub token formats
-- PEM private key headers such as `-----BEGIN PRIVATE KEY-----`
-
-Regex patterns are maintained in `secret_scanner/patterns.json` so they can be reviewed and extended. The catalog's identifier and encoding-only entries are excluded, as are known publishable client-side keys that are not secrets. A match is only an indicator: this scanner can report false positives and cannot identify every possible secret format. A private key match currently identifies the PEM header line rather than collecting the full multi-line key.
-
-### Pattern catalog attribution
-
-The pattern catalog was sourced from GitHub user [odomojulio](https://github.com/odomojulio).
-
-## Findings and sensitive data
-
-Each finding includes the filename, one-based line number, and the full matched string. Findings are intentionally unredacted. Treat terminal output and any saved report as sensitive, and do not share it unnecessarily.
-
-The scanner logs unreadable files and continues with other files where possible. An invalid input path exits with status `2`; a completed scan exits with status `0`, whether or not it found matches.
+In a later run, printing findings one per line took about 0.10 seconds longer. This was a single observation, not a controlled comparison; actual timing depends on the scan target and output.
